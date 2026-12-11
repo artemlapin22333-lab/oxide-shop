@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Oxide Shop</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg: var(--tg-theme-bg-color, #18181b);
+            --card-bg: var(--tg-theme-secondary-bg-color, #27272a);
+            --text: var(--tg-theme-text-color, #ffffff);
+            --hint: var(--tg-theme-hint-color, #a1a1aa);
+            --accent: #ea580c;
+            --green: #16a34a;
+            --red: #dc2626;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 100px;
+        }
+        h2 { margin-top: 0; font-size: 20px; }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: var(--card-bg);
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .tab.active {
+            border-color: var(--accent);
+            background: rgba(234, 88, 12, 0.15);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .card img {
+            width: 68px;
+            height: 68px;
+            object-fit: contain;
+            margin-bottom: 8px;
+            border-radius: 8px;
+        }
+        .title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+        .price { color: var(--hint); font-size: 12px; margin-bottom: 10px; }
+        .btn-add {
+            width: 100%;
+            padding: 9px;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 4px;
+        }
+        .btn-step {
+            padding: 8px 6px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            min-width: 38px;
+        }
+        .btn-minus { background: var(--red); }
+        .btn-plus { background: var(--green); }
+        .qty-val {
+            font-weight: bold;
+            font-size: 14px;
+            color: #fb923c;
+        }
+        .cart-box {
+            margin-top: 20px;
+            background: var(--card-bg);
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid #3f3f46;
+            display: none;
+        }
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .clear-btn {
+            background: none;
+            border: none;
+            color: var(--red);
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .cart-list {
+            font-size: 13px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #3f3f46;
+            padding-bottom: 8px;
+        }
+        .cart-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .cart-total {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 12px;
+            color: #4ade80;
+        }
+        .cart-box input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #52525b;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>🎒 Магазин Oxide</h2>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('res', this)">🪨 Ресурсы</div>
+        <div class="tab" onclick="switchTab('comp', this)">⚙️ Компоненты</div>
+    </div>
+
+    <div class="grid" id="catalog"></div>
+
+    <div class="cart-box" id="cartBox">
+        <div class="cart-header">
+            <span>🛒 Ваша корзина</span>
+            <button class="clear-btn" onclick="clearCart()">Очистить</button>
+        </div>
+        <div class="cart-list" id="cartList"></div>
+        <div class="cart-total">
+            <span>Итого к оплате:</span>
+            <span id="cartTotalSum">0₴ / 0⭐</span>
+        </div>
+        <input type="text" id="gameInfo" placeholder="Введите сервер и ваш ник (напр. EU-12, Voron)">
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const products = [
+            // Ресурсы (шаг по 1000, для МВК — 100)
+            { id: 'scrap', cat: 'res', name: 'Скрап', step: 1000, priceUah: 50, stars: 30, img: 'images/scrap.png' },
+            { id: 'sulfur', cat: 'res', name: 'Сера', step: 1000, priceUah: 16, stars: 10, img: 'images/sulfur.png' },
+            { id: 'metal', cat: 'res', name: 'Неплав. металл', step: 1000, priceUah: 8, stars: 5, img: 'images/metal_ore.png' },
+            { id: 'hqm', cat: 'res', name: 'МВК', step: 100, priceUah: 18, stars: 11, img: 'images/hqm.png' },
+            { id: 'wood', cat: 'res', name: 'Дерево', step: 1000, priceUah: 3, stars: 2, img: 'images/wood.png' },
+            // Компоненты
+            { id: 'springs', cat: 'comp', name: 'Пружины', step: 5, priceUah: 25, stars: 15, img: 'images/springs.png' },
+            { id: 'gears', cat: 'comp', name: 'Шестерёнки', step: 5, priceUah: 20, stars: 12, img: 'images/gears.png' },
+            { id: 'pipes', cat: 'comp', name: 'Трубы', step: 5, priceUah: 15, stars: 10, img: 'images/pipes.png' },
+            { id: 'bodies', cat: 'comp', name: 'Корпуса', step: 1, priceUah: 15, stars: 10, img: 'images/bodies.png' }
+        ];
+
+        let currentTab = 'res';
+        let cart = {};
+
+        function render() {
+            const container = document.getElementById('catalog');
+            container.innerHTML = '';
+            products.filter(p => p.cat === currentTab).forEach(item => {
+                const stepsCount = cart[item.id] || 0;
+                const totalAmount = stepsCount * item.step;
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                let controlsHtml = '';
+                if (stepsCount === 0) {
+                    controlsHtml = `<button class="btn-add" onclick="changeQty('${item.id}', 1)">+ ${item.step}</button>`;
+                } else {
+                    controlsHtml = `
+                        <div class="qty-controls">
+                            <button class="btn-step btn-minus" onclick="changeQty('${item.id}', -1)">-${item.step}</button>
+                            <span class="qty-val">${totalAmount}</span>
+                            <button class="btn-step btn-plus" onclick="changeQty('${item.id}', 1)">+${item.step}</button>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <img src="${item.img}" onerror="this.src='https://placehold.co'" alt="${item.name}">
+                    <div class="title">${item.name}</div>
+                    <div class="price">За ${item.step} шт: ${item.priceUah}₴ / ${item.stars}⭐</div>
+                    ${controlsHtml}
+                `;
+                container.appendChild(card);
+            });
+            updateCart();
+        }
+
+        function switchTab(cat, el) {
+            currentTab = cat;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            render();
+        }
+
+        function changeQty(id, delta) {
+            const current = cart[id] || 0;
+            const next = current + delta;
+            if (next <= 0) {
+                delete cart[id];
+            } else {
+                cart[id] = next;
+            }
+            render();
+        }
+
+        function clearCart() {
+            cart = {};
+            render();
+        }
+
+        function updateCart() {
+            const cartBox = document.getElementById('cartBox');
+            const cartList = document.getElementById('cartList');
+            const cartTotalSum = document.getElementById('cartTotalSum');
+
+            let totalUah = 0;
+            let totalStars = 0;
+            let rowsHtml = '';
+
+            for (let id in cart) {
+                const p = products.find(x => x.id === id);
+                if (p && cart[id] > 0) {
+                    const amount = p.step * cart[id];
+                    const itemUah = p.priceUah * cart[id];
+                    const itemStars = p.stars * cart[id];
+
+                    totalUah += itemUah;
+                    totalStars += itemStars;
+
+                    rowsHtml += `<div class="cart-row"><span>${p.name} — <b>${amount} шт.</b></span><span>${itemUah}₴ / ${itemStars}⭐</span></div>`;
+                }
+            }
+
+            if (totalUah > 0) {
+                cartBox.style.display = 'block';
+                cartList.innerHTML = rowsHtml;
+                cartTotalSum.innerText = `${totalUah}₴ / ${totalStars}⭐`;
+                tg.MainButton.setText(`Оформить заказ (${totalUah}₴ / ${totalStars}⭐)`);
+                tg.MainButton.show();
+            } else {
+                cartBox.style.display = 'none';
+                tg.MainButton.hide();
+            }
+        }
+
+        tg.MainButton.onClick(() => {
+            const gameInfo = document.getElementById('gameInfo').value.trim();
+            if (!gameInfo) {
+                tg.showAlert("Пожалуйста, укажите ваш сервер и ник в игре!");
+                return;
+            }
+
+            let itemsList = [];
+            let totalUah = 0;
+            let totalStars = 0;
+
+            for (let id in cart) {
+                const p = products.find(x => x.id === id);
+                if (p && cart[id] > 0) {
+                    const amount = p.step * cart[id];
+                    itemsList.push(`${p.name}: ${amount} шт.`);
+                    totalUah += p.priceUah * cart[id];
+                    totalStars += p.stars * cart[id];
+                }
+            }
+
+            const orderData = {
+                items: itemsList.join(", "),
+                totalUah: totalUah,
+                totalStars: totalStars,
+                gameInfo: gameInfo
+            };
+
+            tg.sendData(JSON.stringify(orderData));
+        });
+
+        render();
+    </script>
+</body>
+</html>
