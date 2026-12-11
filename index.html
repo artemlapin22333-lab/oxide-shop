@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Oxide New Year Shop</title>
+    <title>NARIK SHOP BOT</title>
     <script src="https://telegram.org"></script>
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -11,79 +11,93 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0; padding: 0; color: #fff;
             background-color: #090d16;
-            background-image: linear-gradient(rgba(9, 13, 22, 0.78), rgba(9, 13, 22, 0.88)), url('bg.jpg');
-            background-size: cover; background-position: center; background-attachment: fixed;
-            display: flex; justify-content: center; overflow-x: hidden;
+            background-image: url('bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex; justify-content: center;
+            overflow-x: hidden;
         }
         .snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-        .flake { position: absolute; top: -15px; color: #fff; opacity: 0.7; animation: fall linear infinite; }
+        .flake { position: absolute; top: -15px; color: #fff; opacity: 0.75; animation: fall linear infinite; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-        .app { position: relative; z-index: 2; width: 100%; max-width: 450px; min-height: 100vh; padding: 12px 14px 100px; }
+        .app {
+            position: relative; z-index: 2; width: 100%; max-width: 450px; min-height: 100vh;
+            padding: 12px 14px 30px; display: flex; flex-direction: column; justify-content: space-between;
+        }
         .top-nav {
-            display: flex; gap: 6px; background: rgba(20, 27, 45, 0.88); backdrop-filter: blur(10px);
-            padding: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12);
-            margin-bottom: 14px; position: sticky; top: 8px; z-index: 20;
+            display: flex; gap: 6px; background: rgba(15, 20, 35, 0.85); backdrop-filter: blur(10px);
+            padding: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15);
+            position: sticky; top: 8px; z-index: 20; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
         }
         .nav-btn {
-            flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+            flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
             color: #fff; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 700;
-            text-align: center; text-decoration: none; cursor: pointer;
+            text-align: center; text-decoration: none; cursor: pointer; transition: 0.2s;
         }
+        .nav-btn:hover { background: rgba(234, 88, 12, 0.4); border-color: #fde047; }
         .nav-cart { background: linear-gradient(135deg, #dc2626, #ea580c); border-color: #fb923c; }
-        .welcome {
-            background: rgba(18, 24, 38, 0.88); backdrop-filter: blur(12px);
-            border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 20px;
-            padding: 32px 20px; text-align: center; margin-top: 20px;
-            box-shadow: 0 12px 35px rgba(0,0,0,0.6);
-        }
-        .ny-title {
-            font-size: 24px; font-weight: 900; margin: 10px 0;
-            background: linear-gradient(90deg, #fff, #fde047, #fb923c);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        
+        /* Стартовый блок внизу экрана, чтобы не закрывать логотип NARIK на фоне */
+        .welcome-bottom {
+            margin-top: auto;
+            background: rgba(13, 18, 30, 0.82); backdrop-filter: blur(10px);
+            border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 20px;
+            padding: 18px 16px; text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.75);
         }
         .btn-enter {
-            width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 14px;
+            width: 100%; padding: 15px; border: none; border-radius: 14px;
             background: linear-gradient(135deg, #dc2626, #ea580c); color: #fff;
             font-size: 17px; font-weight: 900; cursor: pointer;
-            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45); transition: transform 0.2s;
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5); transition: transform 0.2s;
         }
         .btn-enter:hover { transform: scale(1.03); }
         .enter-desc {
-            margin-top: 12px; font-size: 13px; color: #cbd5e1; font-weight: 600;
-            background: rgba(255,255,255,0.06); padding: 9px 12px; border-radius: 10px;
-            border: 1px dashed rgba(250, 204, 21, 0.4);
+            margin-top: 10px; font-size: 13px; color: #fde047; font-weight: 700;
+            background: rgba(0,0,0,0.45); padding: 8px 10px; border-radius: 10px;
+            border: 1px dashed rgba(250, 204, 21, 0.45);
         }
-        .shop { display: none; }
+
+        /* Каталог */
+        .shop { display: none; margin-top: 14px; flex: 1; }
         .tabs {
             display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-            background: rgba(20, 27, 45, 0.88); padding: 5px; border-radius: 14px; margin-bottom: 14px;
+            background: rgba(15, 20, 35, 0.9); padding: 5px; border-radius: 14px; margin-bottom: 14px;
+            border: 1px solid rgba(255,255,255,0.12);
         }
         .tab { padding: 10px; text-align: center; border-radius: 10px; font-weight: 800; font-size: 13px; color: #94a3b8; cursor: pointer; }
         .tab.active { background: linear-gradient(135deg, #dc2626, #ea580c); color: #fff; }
         .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
         .card {
-            background: rgba(22, 29, 46, 0.9); border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 16px; padding: 14px 10px; display: flex; flex-direction: column;
-            align-items: center; text-align: center; transition: transform 0.22s, border-color 0.2s, box-shadow 0.2s;
+            background: rgba(18, 24, 38, 0.92); backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 14px 10px;
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            transition: transform 0.22s ease, border-color 0.2s, box-shadow 0.2s;
         }
-        .card:hover { transform: scale(1.06); border-color: #fde047; box-shadow: 0 10px 25px rgba(250, 204, 21, 0.25); z-index: 5; }
+        .card:hover, .card:active {
+            transform: scale(1.06); border-color: #fde047;
+            box-shadow: 0 10px 25px rgba(250, 204, 21, 0.3); z-index: 5;
+        }
         .card.in-cart { border-color: #22c55e; }
         .card img { width: 74px; height: 74px; object-fit: contain; margin-bottom: 8px; border-radius: 10px; }
         .title { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
         .price { font-size: 12px; color: #fde047; font-weight: 700; margin-bottom: 10px; }
         .btn-add { width: 100%; padding: 8px; border: none; border-radius: 9px; background: #16a34a; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; }
-        .qty-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; background: rgba(0,0,0,0.45); padding: 3px; border-radius: 9px; }
+        .qty-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; background: rgba(0,0,0,0.5); padding: 3px; border-radius: 9px; }
         .btn-q { width: 30px; height: 26px; border: none; border-radius: 7px; color: #fff; font-weight: 900; cursor: pointer; }
         .btn-m { background: #dc2626; }
         .btn-p { background: #16a34a; }
+
+        /* Модальные окна */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.82); z-index: 50; justify-content: center; align-items: center; padding: 16px; }
-        .modal-card { width: 100%; max-width: 420px; background: #141b2d; border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 18px; padding: 18px; max-height: 88vh; overflow-y: auto; }
+        .modal-card { width: 100%; max-width: 420px; background: #141b2d; border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 18px; padding: 18px; max-height: 88vh; overflow-y: auto; }
         .modal-head { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 800; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
         .close-x { background: none; border: none; color: #f87171; font-size: 20px; cursor: pointer; font-weight: bold; }
         .inp { width: 100%; padding: 11px; margin-bottom: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #090d16; color: #fff; font-size: 13px; }
         .pay-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
         .pay-opt { padding: 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
-        .pay-opt.selected { border-color: #fde047; background: rgba(250, 204, 21, 0.18); color: #fff; }
+        .pay-opt.selected { border-color: #fde047; background: rgba(250, 204, 21, 0.2); color: #fff; }
         .btn-submit { width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #dc2626, #ea580c); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
     </style>
 </head>
@@ -97,10 +111,7 @@
         <button class="nav-btn nav-cart" onclick="openModal('cartModal')">🛒 Корзина (<span id="topCartCount">0</span>)</button>
     </div>
 
-    <div class="welcome" id="welcomeScreen">
-        <div style="font-size: 38px;">🎄❄️🎁</div>
-        <div class="ny-title">OXIDE NEW YEAR SHOP</div>
-        <div style="font-size: 13px; color: #94a3b8;">Новогодние поставки ресурсов и компонентов</div>
+    <div class="welcome-bottom" id="welcomeScreen">
         <button class="btn-enter" onclick="enterShop()">🛒 Перейти в магазин</button>
         <div class="enter-desc">выдача на всех серверах премиум и обычных</div>
     </div>
